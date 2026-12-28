@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## PokeIdle Hub architecture
+- Keep TanStack Start file-based routes with Vite, React and TypeScript; this is the supported web scaffold, replacing the brief's standalone Vite SPA.
+- Keep app-owned data local in the Zustand store and validate all imports with the domain schemas; the owner explicitly excludes cloud services and own authentication.
+- Keep native functionality behind DesktopBridge adapters, never import Electron into React; the web UI must not claim native session isolation.
+- Keep official live players mounted in the root layout and visible when navigating; never spoof presence or reward eligibility.
