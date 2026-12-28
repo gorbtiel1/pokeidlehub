@@ -3,6 +3,7 @@ const {app,BrowserWindow,BaseWindow,WebContentsView,session,ipcMain,shell,Notifi
 const {spawn}=require("node:child_process");
 const {join}=require("node:path");
 const {existsSync}=require("node:fs");
+const {stripVTControlCharacters}=require("node:util");
 const {partition,https,page,allowedNavigation,grid}=require("./policy.cjs");
 const root=join(__dirname,"..");
 const origin="http://127.0.0.1:4179";
@@ -177,10 +178,10 @@ function register(){
 async function startServer(){
   const vite=join(root,"node_modules","vite","bin","vite.js");
   if(!existsSync(vite))throw new Error("Instale as dependências do projeto com bun install na pasta principal.");
-  server=spawn(process.execPath,[vite,"dev","--host","127.0.0.1","--port","4179","--strictPort"],{cwd:root,env:{...process.env,ELECTRON_RUN_AS_NODE:"1"},windowsHide:true,stdio:["ignore","pipe","pipe"]});
+  server=spawn(process.execPath,[vite,"dev","--host","127.0.0.1","--port","4179","--strictPort"],{cwd:root,env:{...process.env,ELECTRON_RUN_AS_NODE:"1",NO_COLOR:"1",FORCE_COLOR:"0"},windowsHide:true,stdio:["ignore","pipe","pipe"]});
   await new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>reject(new Error("O servidor local não iniciou em 60 segundos.")),60000);
-    let output="";
+    let output="", stdout="";
     const finish=err=>{clearTimeout(timer);err?reject(err):resolve();};
     server.on("error",finish);
     server.on("exit",code=>{
@@ -189,11 +190,13 @@ async function startServer(){
     });
     server.stderr.on("data",data=>{output+=String(data);console.error(String(data));});
     server.stdout.on("data",data=>{
-      output+=String(data);console.log(String(data));
-      if(output.includes("127.0.0.1:4179"))finish();
+      stdout+=String(data);output+=String(data);console.log(String(data));
+      // Vite may split the URL across ANSI color sequences and output chunks.
+      const clean=stripVTControlCharacters(stdout);
+      if(clean.includes(origin))finish();
     });
   });
-  const response=await fetch(origin);
+  const response=await fetch(origin,{signal:AbortSignal.timeout(120000),redirect:"error"});
   if(!response.ok)throw new Error("A interface local não respondeu corretamente.");
 }
 app.whenReady().then(async()=>{
