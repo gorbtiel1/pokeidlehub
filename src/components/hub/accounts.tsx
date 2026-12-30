@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Plus,
   Play,
@@ -21,9 +21,13 @@ export function Accounts() {
   const [edit, setEdit] = useState<Account | null>(null);
   const [layout, setLayout] = useState("2");
   const [deleteId, setDeleteId] = useState<number | null>(null);
+  useEffect(() => {
+    const native = desktopBridge();
+    if (native?.setLayout) void native.setLayout("accounts", layout === "1" ? "1" : layout === "2" ? "4" : "auto").catch(() => toast.error("Layout nativo indisponível."));
+  }, [layout]);
   const open = async (a: Account) => {
     try {
-      const real = await openAccount(a.id, a.url);
+      const real = !a.demo && await openAccount(a.id, a.url);
       if (!real && !a.demo) {
         toast.info(
           "Perfis isolados exigem o aplicativo desktop. Abrir no navegador compartilha os cookies.",
@@ -31,7 +35,7 @@ export function Accounts() {
         return;
       }
       s.update({
-        accounts: s.accounts.map((v) =>
+        accounts: useHub.getState().accounts.map((v) =>
           v.id === a.id ? { ...v, open: true, lastAccess: Date.now() } : v,
         ),
       });
@@ -61,7 +65,7 @@ export function Accounts() {
               level: 0,
               open: false,
               lastAccess: 0,
-              demo: s.settings.demo,
+              demo: !desktopBridge() && s.settings.demo,
             });
           }}
         >
@@ -89,6 +93,7 @@ export function Accounts() {
             { value: "main", label: "Conta principal" },
           ]}
         />
+        {desktopBridge()?.showGroup && <button className="btn secondary" onClick={() => void desktopBridge()?.showGroup?.("accounts").catch(() => toast.info("Abra uma conta real primeiro."))}>Mostrar janela de contas</button>}
         <button className="btn secondary" onClick={() => s.accounts.forEach((a) => void open(a))}>
           <Play size={14} />
           Abrir todas
@@ -137,7 +142,7 @@ export function Accounts() {
                     {a.demo
                       ? "Prévia demonstrativa do perfil"
                       : "Navegador independente disponível no desktop"}
-                    <small>Nenhuma página do jogo é simulada aqui.</small>
+                    <small>{desktopBridge() ? "A página real abre na janela nativa Contas." : "Nenhuma página do jogo é simulada aqui."}</small>
                   </span>
                 </div>
               </div>
@@ -169,7 +174,7 @@ export function Accounts() {
                   aria-label={`Atualizar ${a.name}`}
                   onClick={() => {
                     const b = desktopBridge();
-                    if (b) void b.reloadPage(`account-${a.id}`);
+                    if (b) void b.reloadPage(`account-${a.id}`).catch(() => toast.error("Abra a conta primeiro."));
                     else toast.info("Atualização da página disponível no desktop.");
                   }}
                 >
@@ -180,7 +185,7 @@ export function Accounts() {
                   aria-label={`Silenciar ${a.name}`}
                   onClick={() => {
                     const b = desktopBridge();
-                    if (b) void b.setMuted(`account-${a.id}`, true);
+                    if (b) void b.setMuted(`account-${a.id}`, true).catch(() => toast.error("Abra a conta primeiro."));
                     else toast.info("Controle de áudio da conta disponível no desktop.");
                   }}
                 >
@@ -219,8 +224,10 @@ export function Accounts() {
                 toast.error(result.error.issues[0]?.message ?? "Dados inválidos");
                 return;
               }
+              const previous = s.accounts.find((a) => a.id === edit.id);
+              const saved = previous && (previous.demo !== result.data.demo || previous.url !== result.data.url) ? { ...result.data, open: false } : result.data;
               s.update({
-                accounts: [...s.accounts.filter((a) => a.id !== edit.id), result.data].sort(
+                accounts: [...s.accounts.filter((a) => a.id !== edit.id), saved].sort(
                   (a, b) => a.id - b.id,
                 ),
               });
@@ -266,6 +273,9 @@ export function Accounts() {
                 value={edit.level}
                 onChange={(e) => setEdit({ ...edit, level: Number(e.target.value) })}
               />
+            </Field>
+            <Field label="Tipo de perfil">
+              <label><input type="checkbox" checked={edit.demo} onChange={(e) => setEdit({ ...edit, demo: e.target.checked, open: false })} /> Usar somente demonstração (desmarque para login real)</label>
             </Field>
             <p className="form-note">
               O login é feito exclusivamente no site original. Nenhuma senha é solicitada.

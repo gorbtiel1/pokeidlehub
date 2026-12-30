@@ -24,7 +24,7 @@ export function Hunt() {
     }
     s.configure({ huntUrl: safe });
     const bridge = desktopBridge();
-    if (bridge) void bridge.openWindow("hunt", safe, "persist:hunt");
+    if (bridge) void bridge.openWindow("hunt", safe, "persist:hunt").catch(() => toast.error("Não foi possível carregar o Hunt no desktop."));
     else openExternal(safe);
   };
   return (
@@ -113,7 +113,9 @@ export function Hunt() {
                 className="text-link"
                 onClick={() => {
                   setUrl(f);
-                  openExternal(f);
+                  const bridge = desktopBridge();
+                  if (bridge) void bridge.openWindow("hunt", f, "persist:hunt").catch(() => toast.error("Não foi possível carregar o Hunt."));
+                  else openExternal(f);
                 }}
               >
                 {f}

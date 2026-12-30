@@ -16,7 +16,7 @@ import {
 import { toast } from "sonner";
 import { useHub } from "@/stores/hub";
 import { parseChannel, openFavorites, type Channel } from "@/services/domain";
-import { openExternal } from "@/adapters/desktop";
+import { desktopBridge, openExternal } from "@/adapters/desktop";
 import { PageTitle, Panel, Choice, Modal, Field, Empty, DemoBadge } from "./shared";
 function official(c: Channel) {
   return `https://${c.platform === "Twitch" ? "www.twitch.tv" : "kick.com"}/${c.slug}`;
@@ -24,6 +24,7 @@ function official(c: Channel) {
 export function Lives() {
   const s = useHub();
   const [filter, setFilter] = useState("all");
+  const [alwaysOnTop, setAlwaysOnTop] = useState(false);
   const [search, setSearch] = useState("");
   const [edit, setEdit] = useState<Channel | null>(null);
   const [raw, setRaw] = useState("");
@@ -108,6 +109,13 @@ export function Lives() {
         />
       </div>
       <div className="button-row live-actions">
+        {desktopBridge()?.showGroup && <>
+          <button className="btn secondary" onClick={() => void desktopBridge()?.showGroup?.("lives").catch(() => toast.info("Abra uma transmissão real primeiro."))}>Mostrar janela de lives</button>
+          <button className="btn secondary" onClick={async () => {
+            try { await desktopBridge()?.setAlwaysOnTop("lives", !alwaysOnTop); setAlwaysOnTop(!alwaysOnTop); }
+            catch { toast.info("Abra uma transmissão real primeiro."); }
+          }}>{alwaysOnTop ? "Desafixar janela" : "Manter no topo"}</button>
+        </>}
         <button
           className="btn secondary"
           onClick={() => {
@@ -228,8 +236,7 @@ export function Lives() {
       <div className="info-banner">
         <Radio size={17} />
         <span>
-          Os players reais permanecem montados e visíveis abaixo ao navegar. Não garantimos pontos
-          ou recompensas; use os controles oficiais.
+          {desktopBridge() ? "As páginas oficiais abrem na janela nativa de lives e permanecem abertas ao navegar." : "Os players reais permanecem montados abaixo ao navegar."} Não garantimos pontos ou recompensas; use os controles oficiais.
         </span>
       </div>
       <Modal
@@ -402,7 +409,7 @@ export function PersistentPlayers() {
   const s = useHub();
   const path = useRouterState({ select: (r) => r.location.pathname });
   const open = s.channels.filter((c) => c.open && !c.demo);
-  if (!s.ready || !open.length) return null;
+  if (!s.ready || !open.length || desktopBridge()) return null;
   return (
     <div
       className={`persistent-players ${path === "/lives" ? "" : "outside-lives"} layout-${s.settings.layout}`}

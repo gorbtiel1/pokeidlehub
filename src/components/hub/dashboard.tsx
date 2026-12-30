@@ -45,7 +45,7 @@ export function Dashboard() {
           onClick={async () => {
             const desktop = !!desktopBridge();
             try {
-              if (desktop) await Promise.all(s.accounts.map((a) => openAccount(a.id, a.url)));
+              if (desktop) await Promise.all(s.accounts.filter((a) => !a.demo).map((a) => openAccount(a.id, a.url)));
               s.update({
                 accounts: s.accounts.map((a) =>
                   canOpenAccount(a, desktop) ? { ...a, open: true, lastAccess: s.now } : a,
@@ -74,7 +74,7 @@ export function Dashboard() {
             total: "/ 4",
             caption: "Perfis independentes",
             color: "amber",
-            trend: "Sessões demonstrativas",
+            trend: desktopBridge() ? "Sessões locais e demonstração" : "Sessões demonstrativas",
           },
           {
             icon: Radio,

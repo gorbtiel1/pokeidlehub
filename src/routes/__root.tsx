@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { HubLayout } from "@/components/hub/layout";
 import { PersistentPlayers } from "@/components/hub/lives";
+import { DesktopRuntime } from "@/components/hub/desktop-runtime";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -131,6 +132,7 @@ function RootComponent() {
       <HubLayout>
         <Outlet />
         <PersistentPlayers />
+        <DesktopRuntime />
       </HubLayout>
     </QueryClientProvider>
   );
